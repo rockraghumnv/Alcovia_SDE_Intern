@@ -215,7 +215,15 @@ def register_read_tools(registry: ToolRegistry) -> None:
     registry.register(
         ToolSpec(
             name="list_students",
-            description="List students this caller is authorized to view or act for, optionally filtered by name.",
+            description=(
+                "List students the authenticated caller is allowed to view or act for "
+                "(self for a teen, linked children for a parent, assigned students for a coach). "
+                "Call this first when you do not yet know `student_id`, or to check if a name "
+                "matches multiple students—ask the user to clarify before acting on a match. "
+                "Optionally filter by `name` (case-insensitive substring). Returns `{students}` "
+                "with `student_id`, `name`, `grade`, `coach_id`, and `status`; returns an empty list "
+                "if no authorized student matches, or `forbidden` if caller authentication fails."
+            ),
             args_model=ListStudentsArgs,
             handler=handle_list_students,
         )
@@ -223,7 +231,13 @@ def register_read_tools(registry: ToolRegistry) -> None:
     registry.register(
         ToolSpec(
             name="get_roadmap",
-            description="Get a student's personal roadmap goals and milestones with status and due dates.",
+            description=(
+                "Get a student's personal roadmap goals and milestones (status: `done`, "
+                "`in_progress`, or `not_started`, plus `due_date`). Call when asked about goals, "
+                "remaining work, or milestones. Requires an authorized `student_id`. Returns "
+                "`not_found` if the student has no roadmap yet (do not guess or invent goals) "
+                "and `forbidden` if the caller is not allowed to access this student."
+            ),
             args_model=GetRoadmapArgs,
             handler=handle_get_roadmap,
         )
@@ -231,7 +245,14 @@ def register_read_tools(registry: ToolRegistry) -> None:
     registry.register(
         ToolSpec(
             name="list_sessions",
-            description="List a student's sessions sorted earliest first, filtered by 'upcoming', 'past', or all.",
+            description=(
+                "List mentor sessions for an authorized `student_id`, sorted earliest first. "
+                "Pass `status='upcoming'` for future scheduled sessions only, `status='past'` for "
+                "sessions earlier than current program time, or omit `status` for full session "
+                "history including cancelled sessions. Never report cancelled sessions as upcoming. "
+                "Timestamps use Asia/Kolkata (+05:30). Errors: `forbidden` (unauthorized student), "
+                "`invalid_request` (invalid `status` filter)."
+            ),
             args_model=ListSessionsArgs,
             handler=handle_list_sessions,
         )
@@ -239,7 +260,13 @@ def register_read_tools(registry: ToolRegistry) -> None:
     registry.register(
         ToolSpec(
             name="get_progress",
-            description="Get dated progress log entries for a student within an optional inclusive date range.",
+            description=(
+                "Get dated coach progress log entries for an authorized `student_id`, sorted "
+                "earliest first. Optionally filter with inclusive `from` and `to` dates in strict "
+                "`YYYY-MM-DD` format (e.g., `'2026-11-01'`). Returns `{entries}` (empty list if "
+                "none match). Errors: `invalid_request` (bad date format or `from > to`), "
+                "`forbidden` (unauthorized student)."
+            ),
             args_model=GetProgressArgs,
             handler=handle_get_progress,
         )

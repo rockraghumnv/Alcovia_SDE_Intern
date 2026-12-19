@@ -247,8 +247,13 @@ def register_faq_tools(registry: ToolRegistry) -> None:
         ToolSpec(
             name="search_faqs",
             description=(
-                "Search Alcovia program FAQs using natural-language keywords. "
-                "Automatically returns current policies and excludes internal-only entries for teens and parents."
+                "Search Alcovia program FAQs using keywords or a natural-language question "
+                "(e.g., session duration, rescheduling policy, refunds, workshops, winter break, "
+                "payments, pausing, university support). Automatically returns only the latest active "
+                "policy versions and filters out internal-only entries for teens and parents. "
+                "Returns `{results}` ordered by relevance (empty list when unsupported—never guess "
+                "from outside the returned answers). Errors: `invalid_request` (blank query), "
+                "`forbidden` (unauthenticated caller)."
             ),
             args_model=SearchFaqsArgs,
             handler=handle_search_faqs,

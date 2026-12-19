@@ -42,6 +42,17 @@ class ToolRegistry:
     def list_specs(self) -> list[ToolSpec]:
         return list(self._tools.values())
 
+    def describe_tools(self) -> list[dict[str, Any]]:
+        """Serialize registered tools with descriptions and JSON Schemas for LLM readers."""
+        return [
+            {
+                "name": spec.name,
+                "description": spec.description,
+                "parameters": spec.args_model.model_json_schema(by_alias=True),
+            }
+            for spec in self._tools.values()
+        ]
+
     def invoke(
         self,
         name: str,

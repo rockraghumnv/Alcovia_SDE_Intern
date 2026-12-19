@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -74,6 +75,7 @@ class DataStore:
         data_dir: Path | str = DEFAULT_DATA_DIR,
         actions_log_path: Path | str = DEFAULT_ACTIONS_LOG_PATH,
     ) -> None:
+        self.lock = threading.RLock()
         self.data_dir = Path(data_dir)
         self.actions_log_path = Path(actions_log_path)
 

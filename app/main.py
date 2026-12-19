@@ -16,6 +16,27 @@ from app.tools.faq_tools import register_faq_tools
 from app.tools.read_tools import register_read_tools
 
 
+ERROR_CODE_GUIDE = {
+    "forbidden": (
+        "Caller authentication failed or the caller does not have permission to view/act "
+        "on the requested student or session. Do not retry with other IDs or expose data."
+    ),
+    "not_found": (
+        "The requested tool, session, or student record (e.g. a missing roadmap) does not "
+        "exist. Report the absence honestly rather than guessing."
+    ),
+    "invalid_request": (
+        "Arguments are missing, malformed, or blocked by program policy (such as <12h notice, "
+        "winter break Dec 30-Jan 3, monthly reschedule cap of 3, paused student, or overlap). "
+        "Explain the reason or fix the inputs before retrying."
+    ),
+    "needs_clarification": (
+        "The user's request is ambiguous or underspecified (e.g. multiple students match a "
+        "name). Ask the user to clarify before selecting a specific student or action."
+    ),
+}
+
+
 def build_default_registry() -> ToolRegistry:
     """Create the tool registry with all implemented tools."""
     registry = ToolRegistry()
@@ -74,10 +95,19 @@ def create_app(
             "timezone": store.meta.timezone,
         }
 
+    @application.get("/tools")
+    def list_tools() -> dict[str, object]:
+        active_registry: ToolRegistry = application.state.registry
+        return {
+            "tools": active_registry.describe_tools(),
+            "error_codes": ERROR_CODE_GUIDE,
+        }
+
     @application.post("/reset")
     def reset() -> JSONResponse:
         store: DataStore = application.state.store
-        store.reset()
+        with store.lock:
+            store.reset()
         return JSONResponse(
             content=ToolResponse.success({"reset": True}).model_dump(exclude_none=True)
         )
@@ -90,8 +120,9 @@ def create_app(
         if active_registry.get(tool_name) is None:
             raise ToolCallError("not_found", f"Unknown tool {tool_name!r}.")
 
-        caller = authenticate_caller(store, payload.caller_id, payload.role)
-        data = active_registry.invoke(tool_name, store, caller, payload.args)
+        with store.lock:
+            caller = authenticate_caller(store, payload.caller_id, payload.role)
+            data = active_registry.invoke(tool_name, store, caller, payload.args)
         return JSONResponse(
             content=ToolResponse.success(data).model_dump(exclude_none=True)
         )

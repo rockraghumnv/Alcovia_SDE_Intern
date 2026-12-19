@@ -292,9 +292,14 @@ def register_action_tools(registry: ToolRegistry) -> None:
         ToolSpec(
             name="reschedule_session",
             description=(
-                "Move an upcoming scheduled session to a new ISO-8601 datetime with timezone offset. "
-                "Requires at least 12 hours' notice, active student status, no winter-break dates (Dec 30-Jan 3), "
-                "no schedule conflicts, and at most 3 reschedules per student per month."
+                "Move an upcoming `scheduled` session to `new_datetime` (ISO-8601 with timezone "
+                "offset, e.g. `'2026-12-28T17:30:00+05:30'` or `'Z'`). Call `list_sessions` first "
+                "to confirm `session_id` and current schedule. Refuses with `invalid_request` when "
+                "the student is `paused`, the session is past/completed/cancelled, notice is under "
+                "12 hours, the student already used 3 reschedules this month, `new_datetime` is not "
+                "in the future, the slot touches winter break (Dec 30–Jan 3), or it overlaps another "
+                "scheduled session for the student or mentor. Returns `{session}` on success, "
+                "`not_found` if `session_id` does not exist, `forbidden` if unauthorized."
             ),
             args_model=RescheduleSessionArgs,
             handler=handle_reschedule_session,
@@ -303,7 +308,15 @@ def register_action_tools(registry: ToolRegistry) -> None:
     registry.register(
         ToolSpec(
             name="escalate_to_coach",
-            description="Create an escalation task assigned to the student's guidance coach.",
+            description=(
+                "Create a follow-up task routed automatically to the student's assigned guidance "
+                "coach (e.g., mentor change requests, pause requests, recurring schedule clashes, "
+                "billing or sensitive concerns). Pass `student_id`, a concise `reason` label "
+                "(e.g. `'mentor_change'`, `'pause_request'`, `'schedule_conflict'`), and a clear "
+                "`summary` of the request. Returns `{task}` with `task_id`, `student_id`, "
+                "`coach_id`, and `reason`. Errors: `forbidden` (unauthorized student), "
+                "`invalid_request` (blank `reason` or `summary`)."
+            ),
             args_model=EscalateToCoachArgs,
             handler=handle_escalate_to_coach,
         )
@@ -311,7 +324,12 @@ def register_action_tools(registry: ToolRegistry) -> None:
     registry.register(
         ToolSpec(
             name="log_feedback",
-            description="Record feedback or a complaint about the program for a student.",
+            description=(
+                "Record program feedback or a complaint for an authorized `student_id`. Pass "
+                "the feedback content in `text`. Returns `{feedback}` with `feedback_id` and "
+                "`student_id`. Errors: `forbidden` (unauthorized student), `invalid_request` "
+                "(blank `text`)."
+            ),
             args_model=LogFeedbackArgs,
             handler=handle_log_feedback,
         )
