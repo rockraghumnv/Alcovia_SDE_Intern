@@ -11,11 +11,14 @@ from app.errors import ToolCallError
 from app.models import ToolRequest, ToolResponse
 from app.store import DEFAULT_ACTIONS_LOG_PATH, DEFAULT_DATA_DIR, DataStore
 from app.tools import ToolRegistry
+from app.tools.read_tools import register_read_tools
 
 
 def build_default_registry() -> ToolRegistry:
-    """Create the tool registry (tools are registered as phases are added)."""
-    return ToolRegistry()
+    """Create the tool registry with all implemented tools."""
+    registry = ToolRegistry()
+    register_read_tools(registry)
+    return registry
 
 
 def _error_json(response: ToolResponse, status_code: int = 200) -> JSONResponse:
