@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 Role = Literal["teen", "parent", "coach"]
 ErrorCode = Literal["forbidden", "not_found", "invalid_request", "needs_clarification"]
@@ -15,6 +15,11 @@ class ToolRequest(BaseModel):
     caller_id: str
     role: str
     args: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("args", mode="before")
+    @classmethod
+    def _coerce_null_args(cls, value: Any) -> Any:
+        return {} if value is None else value
 
 
 class ToolError(BaseModel):
